@@ -1,14 +1,83 @@
-# Skyline
+# Skyline — Live Weather Data Pipeline
 
-## How it works
+Polls live weather for 8 cities, streams one message per city through a queue, stores validated snapshots in PostgreSQL, and serves a dashboard that refreshes every 3 seconds.
 
-1. **Config (`pipeline/config.py`).** `Settings.from_env()` loads one frozen dataclass; `backend`, `topic`, `consumer_group` hide broker naming; `cities` defaults to eight `City` records; the DSN is not logged.
-2. **Fetch + parse (`pipeline/weather.py`).** One GET sends comma-separated coordinates and asks for `current` fields in GMT, Celsius, km/h, mm. The parser rejects API errors, wrong location counts, missing fields/`current` blocks, converts source time to aware UTC, rounds values, maps WMO codes to labels, and emits one message per city sharing `fetched_at`; `produced_at` is set before publishing.
-3. **Message (`pipeline/models.py`).** Pydantic v2 model with `extra="forbid"`, bounds, naive-timestamp rejection and UTC normalization; `from_json()` raises `ValidationError` on bad payloads.
-4. **Producer (`pipeline/producer.py`).** `run_cycle()` fetches, parses, publishes each message with `key=city`, flushes, and records one `ingest_runs` row (ok/failed, counts, ms, truncated error). Failures do not kill the loop; `main()` handles `--once`, `--interval`, and sleeps only the remaining interval.
-5. **Queues (`pipeline/brokers.py`).** `KafkaBroker`: librdkafka with idempotent producer, `acks=all`, manual commits, per-partition highest-offset commit. `RedisBroker`: `XADD`, `XGROUP CREATE ... MKSTREAM`, `XREADGROUP`, `XACK`. `SQLiteBroker`: rows stay pending until `ack` sets `consumed_at`.
-6. **Consumer (`pipeline/consumer.py`).** Consumes, then starts timing (idle polling excluded); invalid payloads are counted and logged; valid rows insert in one transaction; DB error propagates before ack. After commit it acks and records `consumer_batches`; metrics failure does not fail a committed batch. `SIGTERM` finishes the current batch, then stops.
-7. **Database (`pipeline/db.py`, `sql/schema.sql`).** `ensure_schema()` takes an advisory lock and runs idempotent DDL. `insert_observations()` runs `INSERT ... ON CONFLICT (city, fetched_at) DO NOTHING` per row and uses `rowcount` for inserted vs duplicate. `stats()` computes totals, window counts via `make_interval`, and latency percentiles via `percentile_cont`; `latest_by_city()` uses `DISTINCT ON`; `temperature_series()` pivots in Python; `overview()` combines stats, series, latest, runs, batches.
-8. **Dashboard (`pipeline/dashboard.py`, `static/`).** FastAPI lifespan waits for PostgreSQL, applies the schema, stores `Store` on `app.state`. `/` serves the page, `/api/health` checks `SELECT 1` (200/503), `/api/overview` validates `minutes`/`limit` and sends `Cache-Control: no-store`. `app.js` polls every 3 s, updates cards/charts, toggles city legend chips, builds DOM with `textContent`, and shows “Reconnecting” on error.
-9. **Packaging + tests.** Dockerfile installs `requirements.txt`, copies `pipeline/` and `sql/`, runs non-root. Compose starts Postgres and Kafka, then producer, consumer, dashboard. Tests use `httpx.MockTransport`, temp SQLite queues, fake stores, and real PostgreSQL via `TEST_DATABASE_URL`.
-10. **Interview answers.** *Exactly-once?* No: at-least-once delivery, effectively-once storage via unique key + conflict handling. *Crash after insert before ack?* Redelivery hits the constraint and counts as duplicate. *Why a queue?* Decoupling, buffering, replay, multiple consumers, per-city ordering. *Four timestamps?* Source, snapshot key, enqueue, commit; latency is `produced_at` → `ingested_at`. *Scale?* More cities, partitions, consumers, time-partitioned storage. *Verified?* 45 tests pass including real PostgreSQL and a live Open-Meteo run served the dashboard; Kafka/Redis/Compose were not executed here.
+`Python 3.12` · `FastAPI` · `Kafka (KRaft)` · `Redis Streams` · `PostgreSQL 16` · `Docker Compose` · `Chart.js` · `pytest`
+
+## What it does
+
+- Polls the public [Open-Meteo](https://open-meteo.com/) current-conditions API for **8 cities** in one request: New York, London, Lagos, Tokyo, Sydney, Sao Paulo, Cape Town, Reykjavik.
+- Publishes one JSON message per city (keyed by city) to a queue topic.
+- Consumes messages, validates them with Pydantic, and writes them to PostgreSQL via idempotent `ON CONFLICT DO NOTHING`.
+- Serves a FastAPI API and dashboard: temperature trend, wind-speed bars, latest conditions, pipeline health.
+- Runs with one command on Kafka + PostgreSQL via Docker Compose, or with the documented fallback (Redis Streams or a SQLite plain queue + PostgreSQL). The demo below used the SQLite fallback.
+
+## Architecture
+
+```text
+Open-Meteo API (8 cities) ──GET every POLL_INTERVAL_SECONDS──► Producer (pipeline/producer.py)
+                                                                 fetch → parse → publish
+                                                                 record ingest_runs
+      ▼ topic weather.observations (key = city), at-least-once delivery
+Queue: Apache Kafka (Compose default) | Redis Streams | SQLite plain queue (local fallback)
+      ▼
+Consumer (pipeline/consumer.py): validate → INSERT ... ON CONFLICT DO NOTHING → ack → metrics
+      ▼
+PostgreSQL 16: weather_observations · ingest_runs · consumer_batches
+      ▼ latest per city, 15-minute series, latency percentiles, run stats
+Dashboard: FastAPI /api/overview + static page + Chart.js, refresh every 3 s
+```
+
+| Table | Grain | Purpose |
+| --- | --- | --- |
+| `weather_observations` | one row per city per poll, `UNIQUE (city, fetched_at)` | validated snapshots and timings |
+| `ingest_runs` | one row per producer poll | success/failure, counts, duration, error |
+| `consumer_batches` | one row per non-empty consumer batch | received/inserted/duplicate/invalid counts, ms |
+
+## Run it
+
+### A — Docker Compose (Kafka + PostgreSQL, one command)
+
+Needs Docker Engine with Compose v2 and ~1.5 GB free RAM.
+
+```bash
+docker compose up --build     # open http://localhost:8000
+docker compose logs -f producer consumer dashboard
+POLL_INTERVAL_SECONDS=5 docker compose up --build
+docker compose down           # add -v to wipe data
+```
+
+Services: `kafka` (`apache/kafka:3.9.0`, single-node KRaft, 3 partitions, port 9092), `postgres` (`postgres:16-alpine`, port 5432), `producer`, `consumer`, `dashboard` (port 8000). The three Python services share one Dockerfile; only the command differs. Compose waits on `pg_isready` and `kafka-topics.sh --list`.
+
+> **Run status:** Docker was not available in the build environment, so this Compose stack was **not executed**. The YAML was parsed locally and Kafka settings were checked against the official `apache/kafka` example. Run it on a Docker machine before presenting it.
+
+### B — Local fallback (no Docker; used for the results below)
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python scripts/local_postgres.py    # writes .local/database_url
+export DATABASE_URL="<DSN from .local/database_url>"
+export BROKER_BACKEND=sqlite SQLITE_QUEUE_PATH=.local/queue.db POLL_INTERVAL_SECONDS=3
+# three terminals with the same exports:
+.venv/bin/python -m pipeline.consumer
+.venv/bin/python -m pipeline.producer
+DASHBOARD_PORT=3000 .venv/bin/python -m pipeline.dashboard   # http://localhost:3000
+```
+
+Redis Streams: `BROKER_BACKEND=redis`, `REDIS_URL=redis://localhost:6379/0`, `REDIS_STREAM=weather.observations`, `REDIS_GROUP=weather-loader`. External Kafka: `BROKER_BACKEND=kafka`, `KAFKA_BOOTSTRAP_SERVERS=localhost:9092`. All variables are in `.env.example`; the producer also takes `--once` and `--interval`.
+
+## Tests
+
+```bash
+.venv/bin/pytest -q                  # integration tests skip without TEST_DATABASE_URL
+export TEST_DATABASE_URL="postgresql://user:pass@localhost:5432/pipeline_test"
+.venv/bin/pytest -q                  # all tests, including real PostgreSQL
+```
+
+Latest run: **45 passed, 1 warning in 0.74 s**. The warning is a Starlette `TestClient` deprecation notice about `httpx`, not a failure. The 4 tests in `test_postgres_store.py` ran against real PostgreSQL.
+
+- `test_weather.py`, `test_models.py`: request params, WMO labels, multi-city parsing, error payloads, UTC normalization, bounds, extra fields.
+- `test_sqlite_broker.py`: publish/consume/ack, redelivery before ack, topic isolation, batch limit, backend factory.
+- `test_consumer.py`, `test_producer.py`: valid/invalid/duplicate counts, commit-before-ack, DB failure leaves messages pending, metrics failure isolation, failure records.
+- `test_postgres_store.py`, `test_dashboard.py`: idempotent insert, dedupe counts, overview, latest-per-city, time windows, schema idempotence, static assets, query validation, cache header, health/DB 503s.
+
