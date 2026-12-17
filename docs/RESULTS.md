@@ -41,3 +41,7 @@ All rows had `observed_at` 11:00:00 UTC and `fetched_at` 11:10:57.938 UTC.
 | New York (US) | 0.3 deg C | -4.1 deg C | Clear sky | 12.1 km/h | 77% |
 
 Temperature lines in the chart snapshot (`docs/dashboard.svg`) are flat because Open-Meteo updates `current` about every 15 minutes; each 3-second poll still adds a new snapshot row at a new `fetched_at`.
+
+## Replay check
+
+After the run, 536 messages were queued and 0 remained pending. Replaying message 1 logged 1 received, 0 inserted, 1 duplicate, 0 invalid, 6 ms; row count stayed 536, consumed count 537, duplicates skipped 1.
