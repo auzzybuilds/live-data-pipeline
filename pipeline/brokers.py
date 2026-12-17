@@ -324,15 +324,25 @@ class RedisBroker(Broker):
         from redis.exceptions import RedisError
 
         self._ensure_group(topic, group)
-        kwargs: dict[str, Any] = {"count": max_messages}
-        if block_ms > 0:
-            kwargs["block"] = block_ms
         try:
-            response = self._redis.xreadgroup(
-                group, self.CONSUMER_NAME, {topic: ">"}, **kwargs
+            # Recover this consumer's unacknowledged entries before reading new ones.
+            pending = self._redis.xreadgroup(
+                group, self.CONSUMER_NAME, {topic: "0"}, count=max_messages
             )
         except RedisError as exc:
             raise BrokerError(f"Redis XREADGROUP failed: {exc}") from exc
+        # Redis returns [[stream, []]] even when there are no pending entries.
+        response = [item for item in (pending or []) if item[1]]
+        if not response:
+            kwargs: dict[str, Any] = {"count": max_messages}
+            if block_ms > 0:
+                kwargs["block"] = block_ms
+            try:
+                response = self._redis.xreadgroup(
+                    group, self.CONSUMER_NAME, {topic: ">"}, **kwargs
+                )
+            except RedisError as exc:
+                raise BrokerError(f"Redis XREADGROUP failed: {exc}") from exc
 
         messages: list[QueuedMessage] = []
         for _stream, entries in response or []:
