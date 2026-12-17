@@ -1,2 +1,3 @@
-# live-data-pipeline
-Live weather pipeline: Open-Meteo -> Kafka/Redis/SQLite queue -> PostgreSQL -> real-time FastAPI dashboard, with Docker Compose and tests
+# Skyline — Live Weather Data Pipeline
+
+A live weather pipeline: Open-Meteo -> queue -> PostgreSQL -> FastAPI dashboard.
