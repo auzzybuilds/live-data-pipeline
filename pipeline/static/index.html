@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyline · Live Weather Pipeline</title>
+  <meta name="description" content="Live weather observations streamed through a queue into PostgreSQL.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230ea5e9'/%3E%3Cpath d='M10 36c7-10 13-10 20 0s13 10 24 0M10 46c7-8 13-8 20 0s13 8 24 0' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path d="M6 18.5c4.4-6.2 8.3-6.2 12.7 0s8.3 6.2 15.3 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M6 26c4.4-4.8 8.3-4.8 12.7 0s8.3 4.8 15.3 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+            <circle cx="28.5" cy="10.5" r="3.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Live data pipeline</p>
+          <h1>Skyline <span>Weather</span></h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill live" id="live-pill" role="status" aria-live="polite">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="live-label">Connecting</span>
+        </span>
+        <span class="pill broker-pill">
+          <span class="pill-label">Broker</span>
+          <strong id="broker-value">—</strong>
+        </span>
+        <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh dashboard now" title="Refresh now">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero-row">
+      <div>
+        <p class="kicker">Open-Meteo <span>→</span> queue <span>→</span> PostgreSQL <span>→</span> here</p>
+        <h2>Global weather,<br><em>streaming in real time.</em></h2>
+      </div>
+      <p class="hero-copy">
+        Eight cities are polled continuously, published to a queue, validated and stored idempotently in PostgreSQL.
+        This page refreshes every few seconds from the live warehouse.
+      </p>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+    <section class="stat-grid" aria-label="Pipeline summary">
+      <article class="stat-card accent-cyan">
+        <div class="stat-top">
+          <span class="stat-label">Observations stored</span>
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5.5" rx="7" ry="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 5.5v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6M5 11.5v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" stroke="currentColor" stroke-width="1.8"/></svg>
+          </span>
+        </div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-help" id="stat-total-help">waiting for first batch</div>
+      </article>
+
+      <article class="stat-card accent-teal">
+        <div class="stat-top">
+          <span class="stat-label">Median latency</span>
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+        <div class="stat-value" id="stat-latency">—</div>
+        <div class="stat-help" id="stat-latency-help">produced → committed</div>
+      </article>
+
+      <article class="stat-card accent-amber">
+        <div class="stat-top">
+          <span class="stat-label">Rows in window</span>
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="stat-value" id="stat-window">—</div>
+        <div class="stat-help" id="stat-window-help">last 15 minutes</div>
+      </article>
+
+      <article class="stat-card accent-violet">
+        <div class="stat-top">
+          <span class="stat-label">Producer cycles</span>
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.66-5.66M20 12a8 8 0 0 1-13.66 5.66M19 4v5h-5M5 20v-5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+        <div class="stat-value" id="stat-producer">—</div>
+        <div class="stat-help" id="stat-producer-help">successful polls</div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid" aria-label="Live dashboard">
+      <article class="card card-temp">
+        <header class="card-head">
+          <div>
+            <h3>Temperature by city</h3>
+            <p class="card-sub" id="temp-sub">Last 15 minutes · °C</p>
+          </div>
+          <span class="chip-soft">Trend</span>
+        </header>
+        <div id="temp-legend" class="legend" aria-label="Toggle cities"></div>
+        <div class="chart-wrap chart-wrap-lg">
+          <canvas id="temperature-chart" aria-label="Line chart of temperature by city"></canvas>
+        </div>
+      </article>
+
+      <article class="card card-latest">
+        <header class="card-head">
+          <div>
+            <h3>Latest conditions</h3>
+            <p class="card-sub" id="latest-sub">Current snapshot across all cities</p>
+          </div>
+          <span class="chip-soft" id="latest-time">—</span>
+        </header>
+        <div id="latest-list" class="latest-list" aria-live="polite">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+      </article>
+
+      <article class="card card-wind">
+        <header class="card-head">
+          <div>
+            <h3>Wind speed right now</h3>
+            <p class="card-sub" id="wind-sub">Latest snapshot · km/h</p>
+          </div>
+          <span class="chip-soft">Snapshot</span>
+        </header>
+        <div class="chart-wrap chart-wrap-sm">
+          <canvas id="wind-chart" aria-label="Bar chart of latest wind speed by city"></canvas>
+        </div>
+      </article>
+
+      <article class="card card-activity">
+        <header class="card-head">
+          <div>
+            <h3>Pipeline activity</h3>
+            <p class="card-sub">Queue and consumer health</p>
+          </div>
+          <span class="health-badge" id="health-badge"><span class="green-dot" aria-hidden="true"></span><span id="health-text">waiting</span></span>
+        </header>
+        <dl class="activity-grid">
+          <div><dt>Producer</dt><dd id="act-producer">—</dd></div>
+          <div><dt>Consumer batches</dt><dd id="act-batches">—</dd></div>
+          <div><dt>Avg batch time</dt><dd id="act-batch-time">—</dd></div>
+          <div><dt>Duplicates skipped</dt><dd id="act-duplicates">—</dd></div>
+          <div><dt>Invalid dropped</dt><dd id="act-invalid">—</dd></div>
+          <div><dt>Messages produced</dt><dd id="act-produced">—</dd></div>
+          <div><dt>Messages consumed</dt><dd id="act-consumed">—</dd></div>
+          <div><dt>Last batch</dt><dd id="act-last-batch">—</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>Open-Meteo current conditions · PostgreSQL storage · pluggable queue (Kafka, Redis Streams, SQLite)</span>
+      <span class="footer-right">Auto-refresh every 3 s <span class="sep">·</span> Last checked <span id="footer-time">—</span></span>
+    </footer>
+  </main>
+</body>
+</html>
