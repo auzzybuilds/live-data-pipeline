@@ -1,30 +1,14 @@
 # Skyline
 
-## Results from a real run
+Latest snapshot (observed `11:00:00 UTC`, fetched `11:10:57.938 UTC`):
 
-| Item | Value |
-| --- | --- |
-| Date / window | 2026-12-17, 11:07:39 – 11:10:57 UTC (3 min 18 s polling) |
-| Source | Open-Meteo live API, 8 cities per poll, every 3 s |
-| Queue | SQLite plain queue (`.local/queue.db`), **not Kafka** |
-| Database | PostgreSQL via `pgserver` 0.1.4 (Unix-socket DSN) |
-| Dashboard | FastAPI + Uvicorn on port 3000, viewed in a browser |
-| Docker Compose / Kafka / Redis | **Not run** (no Docker daemon) |
-
-| Metric | Value |
-| --- | --- |
-| Producer cycles | 67 ok / 0 failed |
-| Messages published | 536 (67 × 8 cities) |
-| Consumer batches | 81 |
-| Rows inserted / observations stored | 536 / 536 across 8 cities |
-| Duplicates skipped | 1 (deliberate replay below) |
-| Invalid messages dropped | 0 |
-| Rows in last 15 minutes / series points | 536 / 67 |
-| Producer fetch + publish ms | min 13, avg 34.9, max 559 (one slow upstream call) |
-| Consumer batch processing ms | avg 7.78, min 3, max 21 across 81 batches |
-| Latency (`produced_at` → committed) | median 31.36 ms, P95 53.39 ms |
-| Queue after stop | 536 total, 0 pending |
-
-![Skyline live dashboard](docs/dashboard.webp)
-
-*Screenshot of the live run (`docs/dashboard.webp`).* Temperature lines are flat because Open-Meteo updates `current` about every 15 minutes; every 3-second poll still adds a snapshot at a new `fetched_at`.
+| City | Temp | Feels | Condition | Wind | Humidity |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Lagos (NG) | 30.9 °C | 38.0 °C | Clear sky | 1.9 km/h | 68% |
+| Cape Town (ZA) | 26.0 °C | 26.8 °C | Overcast | 18.9 km/h | 57% |
+| Sydney (AU) | 23.2 °C | 25.9 °C | Partly cloudy | 10.7 km/h | 86% |
+| Sao Paulo (BR) | 19.8 °C | 21.8 °C | Rain showers (0.38 mm) | 8.9 km/h | 94% |
+| London (GB) | 7.9 °C | 5.4 °C | Partly cloudy | 10.1 km/h | 88% |
+| Tokyo (JP) | 4.9 °C | 3.2 °C | Clear sky | 2.9 km/h | 98% |
+| Reykjavik (IS) | 1.2 °C | -5.5 °C | Clear sky | 28.4 km/h | 72% |
+| New York (US) | 0.3 °C | -4.1 °C | Clear sky | 12.1 km/h | 77% |
