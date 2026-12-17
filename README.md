@@ -7,7 +7,7 @@ Polls Open-Meteo for 8 cities, streams messages through a queue, stores snapshot
 ## What it does
 
 - Polls [Open-Meteo](https://open-meteo.com/) current conditions for 8 cities in one request (New York, London, Lagos, Tokyo, Sydney, Sao Paulo, Cape Town, Reykjavik).
-- Publishes one JSON message per city (key = city) to `weather.observations`; a consumer validates with Pydantic and inserts with `ON CONFLICT DO NOTHING`. A FastAPI API and dashboard show temperature, wind, latest conditions, and health.
+- Publishes one JSON message per city (key = city) to `weather.observations`; a consumer validates with Pydantic and inserts with `ON CONFLICT DO NOTHING`. A FastAPI API and dashboard show charts and health.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ docker compose up --build
 docker compose down
 ```
 
-Stack: `apache/kafka:3.9.0` (KRaft), `postgres:16-alpine`, `producer`, `consumer`, `dashboard` (8000). **Docker was unavailable where this was built, so the Compose stack was not executed** (YAML parsed; Kafka settings checked against docs).
+Stack: `apache/kafka:3.9.0` (KRaft), `postgres:16-alpine`, `producer`, `consumer`, `dashboard` (8000). **Docker was unavailable where this was built, so the Compose stack was not executed** (YAML parsed; Kafka settings checked).
 
 **Local fallback (used for results).**
 
@@ -45,7 +45,7 @@ Other queues: see `.env.example`.
 
 ## Tests
 
-`.venv/bin/pytest -q` — **45 passed, 1 warning in 0.74 s** (Starlette/httpx deprecation). Set `TEST_DATABASE_URL` to an empty Postgres DB to include the 4 real-Postgres integration tests. Covers parsing, validation, queue ack/redelivery, dedupe, schema, and dashboard.
+`.venv/bin/pytest -q` — **45 passed, 1 warning in 0.74 s** (Starlette/httpx deprecation). Set `TEST_DATABASE_URL` to an empty Postgres DB for the 4 real-Postgres tests. Covers parsing, validation, queue ack/redelivery, dedupe, schema, and dashboard.
 
 ## Results from a real run
 
@@ -59,9 +59,9 @@ Other queues: see `.env.example`.
 | Latency (produced → committed) | median 31.36 ms, P95 53.39 ms |
 | Queue after stop | 536 total, 0 pending |
 
-![Skyline live dashboard](docs/dashboard.webp)
+![Skyline dashboard chart snapshot](docs/dashboard.svg)
 
-Full numbers, timings, replay proof, and the latest snapshot are in [docs/RESULTS.md](docs/RESULTS.md). **Not run:** Compose, Kafka, Redis, standalone Postgres.
+Chart snapshot from the measured overview. Full numbers, timings, replay proof, and latest snapshot: [docs/RESULTS.md](docs/RESULTS.md). **Not run:** Compose, Kafka, Redis, standalone Postgres.
 
 ## What I learned, limits, next steps
 
