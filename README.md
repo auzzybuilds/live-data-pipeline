@@ -1,3 +1,3 @@
-# Skyline — Live Weather Data Pipeline
+# Skyline
 
-A live weather pipeline: Open-Meteo -> queue -> PostgreSQL -> FastAPI dashboard.
+export TEST_DATABASE_URL="postgresql://user:pass@localhost:5432/pipeline_test"
