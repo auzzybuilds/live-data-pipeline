@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="356" viewBox="0 0 900 356">
+<rect width="900" height="356" fill="#060d18"/>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#7f97b3;font-size:9.5px}.w{fill:#edf5ff;font-weight:600}.h{fill:#edf5ff;font-size:20px;font-weight:700}.v{fill:#edf5ff;font-size:14px;font-weight:700}</style>
+<text x="28" y="34" class="h">Skyline <tspan style="fill:#91a8c4;font-weight:400">— Live Weather Pipeline</tspan></text>
+<text x="28" y="52">LIVE SNAPSHOT · 2026-12-17 11:10:57 UTC · Open-Meteo → SQLite queue → PostgreSQL → FastAPI</text>
+<rect x="28" y="64" width="844" height="42" rx="9" fill="#0d2137" stroke="#1e3a56"/>
+<text x="44" y="82" class="v">536</text>
+<text x="44" y="98">observations · 8 cities</text>
+<text x="256" y="82" class="v">31.36 ms</text>
+<text x="256" y="98">median latency · P95 53.39 ms</text>
+<text x="468" y="82" class="v">67 / 67</text>
+<text x="468" y="98">producer cycles · 81 consumer batches</text>
+<text x="680" y="82" class="v">0</text>
+<text x="680" y="98">pending messages after stop</text>
+<text x="28" y="132" class="w">Temperature · last 15 min (°C)</text>
+<text x="480" y="132" class="w">Wind speed · latest (km/h)</text>
+<line x1="42" y1="330" x2="400" y2="330" stroke="#173049" stroke-dasharray="3 4"/>
+<text x="20" y="333">0°</text>
+<line x1="42" y1="287" x2="400" y2="287" stroke="#173049" stroke-dasharray="3 4"/>
+<text x="20" y="290">10°</text>
+<line x1="42" y1="244" x2="400" y2="244" stroke="#173049" stroke-dasharray="3 4"/>
+<text x="20" y="247">20°</text>
+<line x1="42" y1="201" x2="400" y2="201" stroke="#173049" stroke-dasharray="3 4"/>
+<text x="20" y="204">30°</text>
+<line x1="44" y1="328.7" x2="398" y2="328.7" stroke="#38bdf8" stroke-width="2.4"/>
+<circle cx="416" cy="145" r="3" fill="#38bdf8"/>
+<text x="423" y="148">New York 0.3°</text>
+<line x1="44" y1="296.1" x2="398" y2="296.1" stroke="#fbbf24" stroke-width="2.4"/>
+<circle cx="534" cy="145" r="3" fill="#fbbf24"/>
+<text x="541" y="148">London 7.9°</text>
+<line x1="44" y1="197.6" x2="398" y2="197.6" stroke="#34d399" stroke-width="2.4"/>
+<circle cx="416" cy="163" r="3" fill="#34d399"/>
+<text x="423" y="166">Lagos 30.9°</text>
+<line x1="44" y1="309.0" x2="398" y2="309.0" stroke="#f472b6" stroke-width="2.4"/>
+<circle cx="534" cy="163" r="3" fill="#f472b6"/>
+<text x="541" y="166">Tokyo 4.9°</text>
+<line x1="44" y1="230.6" x2="398" y2="230.6" stroke="#a78bfa" stroke-width="2.4"/>
+<circle cx="416" cy="181" r="3" fill="#a78bfa"/>
+<text x="423" y="184">Sydney 23.2°</text>
+<line x1="44" y1="245.1" x2="398" y2="245.1" stroke="#fb7185" stroke-width="2.4"/>
+<circle cx="534" cy="181" r="3" fill="#fb7185"/>
+<text x="541" y="184">Sao Paulo 19.8°</text>
+<line x1="44" y1="218.6" x2="398" y2="218.6" stroke="#2dd4bf" stroke-width="2.4"/>
+<circle cx="416" cy="199" r="3" fill="#2dd4bf"/>
+<text x="423" y="202">Cape Town 26.0°</text>
+<line x1="44" y1="324.9" x2="398" y2="324.9" stroke="#facc15" stroke-width="2.4"/>
+<circle cx="534" cy="199" r="3" fill="#facc15"/>
+<text x="541" y="202">Reykjavik 1.2°</text>
+<text x="568" y="157" text-anchor="end">Reykjavik</text>
+<rect x="576" y="146" width="179.9" height="10" rx="3" fill="#facc15"/>
+<text x="761.9" y="157">28.4</text>
+<text x="568" y="179" text-anchor="end">Cape Town</text>
+<rect x="576" y="168" width="119.7" height="10" rx="3" fill="#2dd4bf"/>
+<text x="701.7" y="179">18.9</text>
+<text x="568" y="201" text-anchor="end">New York</text>
+<rect x="576" y="190" width="76.6" height="10" rx="3" fill="#38bdf8"/>
+<text x="658.6" y="201">12.1</text>
+<text x="568" y="223" text-anchor="end">Sydney</text>
+<rect x="576" y="212" width="67.8" height="10" rx="3" fill="#a78bfa"/>
+<text x="649.8" y="223">10.7</text>
+<text x="568" y="245" text-anchor="end">London</text>
+<rect x="576" y="234" width="64.0" height="10" rx="3" fill="#fbbf24"/>
+<text x="646.0" y="245">10.1</text>
+<text x="568" y="267" text-anchor="end">Sao Paulo</text>
+<rect x="576" y="256" width="56.4" height="10" rx="3" fill="#fb7185"/>
+<text x="638.4" y="267">8.9</text>
+<text x="568" y="289" text-anchor="end">Tokyo</text>
+<rect x="576" y="278" width="18.4" height="10" rx="3" fill="#f472b6"/>
+<text x="600.4" y="289">2.9</text>
+<text x="568" y="311" text-anchor="end">Lagos</text>
+<rect x="576" y="300" width="12.0" height="10" rx="3" fill="#34d399"/>
+<text x="594.0" y="311">1.9</text>
+</svg>
