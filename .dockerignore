@@ -1,0 +1,13 @@
+.venv
+.git
+.gitignore
+.local
+.pytest_cache
+.env
+.env.*
+__pycache__
+*.pyc
+tests
+README.md
+scripts
+Makefile

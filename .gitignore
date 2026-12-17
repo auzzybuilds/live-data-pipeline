@@ -1,0 +1,28 @@
+# Local environment and secrets
+.venv/
+.env
+.env.*
+!.env.example
+.local/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Logs and editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Local queue / Postgres data
+*.db
+*.db-shm
+*.db-wal
+pgdata/
