@@ -1,0 +1,65 @@
+[
+  {
+    "latitude": 40.710335,
+    "longitude": -73.99308,
+    "generationtime_ms": 0.48,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 32.0,
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "relative_humidity_2m": "%",
+      "apparent_temperature": "°C",
+      "precipitation": "mm",
+      "weather_code": "wmo code",
+      "wind_speed_10m": "km/h",
+      "is_day": ""
+    },
+    "current": {
+      "time": "2026-12-17T10:45",
+      "interval": 900,
+      "temperature_2m": 0.3,
+      "relative_humidity_2m": 76,
+      "apparent_temperature": -4.1,
+      "precipitation": 0.0,
+      "weather_code": 0,
+      "wind_speed_10m": 12.6,
+      "is_day": 0
+    }
+  },
+  {
+    "latitude": 51.51147,
+    "longitude": -0.13078,
+    "generationtime_ms": 0.28,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 16.0,
+    "location_id": 1,
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "relative_humidity_2m": "%",
+      "apparent_temperature": "°C",
+      "precipitation": "mm",
+      "weather_code": "wmo code",
+      "wind_speed_10m": "km/h",
+      "is_day": ""
+    },
+    "current": {
+      "time": "2026-12-17T10:45",
+      "interval": 900,
+      "temperature_2m": 7.6,
+      "relative_humidity_2m": 88,
+      "apparent_temperature": 5.3,
+      "precipitation": 0.0,
+      "weather_code": 2,
+      "wind_speed_10m": 9.0,
+      "is_day": 1
+    }
+  }
+]
