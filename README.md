@@ -108,3 +108,7 @@ live-data-pipeline/
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
 ```
+
+## License
+
+MIT © 2026 Auzzy. See [LICENSE](LICENSE).
